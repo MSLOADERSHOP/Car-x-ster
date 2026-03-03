@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Highway Racer</title>
+
+<style>
+body{
+  margin:0;
+  background:#111;
+  text-align:center;
+  font-family:Arial;
+  color:white;
+}
+canvas{
+  display:block;
+  margin:auto;
+  background:#2c2c2c;
+}
+button{
+  padding:12px 25px;
+  margin:8px;
+  font-size:18px;
+  border:none;
+  border-radius:8px;
+  background:#333;
+  color:white;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🚗 REAL HIGHWAY RACER</h2>
+<p id="info"></p>
+
+<canvas id="game" width="360" height="640"></canvas>
+
+<br>
+<button onclick="moveLeft()">⬅</button>
+<button onclick="moveRight()">➡</button>
+<button onclick="restart()">🔄 Restart</button>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// REAL TOP VIEW CARS
+const playerImg = new Image();
+playerImg.src = "https://i.imgur.com/8Qf6K6D.png";
+
+const enemyImg = new Image();
+enemyImg.src = "https://i.imgur.com/Wz6XKQp.png";
+
+const coinImg = new Image();
+coinImg.src = "https://i.imgur.com/Y6XH8YQ.png";
+
+let lanes=[90,170,250];
+let player={lane:1,y:520,w:50,h:90};
+
+let enemies=[];
+let coins=[];
+let roadOffset=0;
+
+let score=0;
+let level=1;
+let speed=5;
+let gameOver=false;
+
+function spawnEnemy(){
+  enemies.push({
+    lane:Math.floor(Math.random()*3),
+    y:-120
+  });
+}
+
+function spawnCoin(){
+  coins.push({
+    lane:Math.floor(Math.random()*3),
+    y:-200
+  });
+}
+
+function drawRoad(){
+
+  // asphalt
+  ctx.fillStyle="#555";
+  ctx.fillRect(60,0,240,640);
+
+  // moving dashed lines
+  ctx.strokeStyle="white";
+  ctx.lineWidth=4;
+  ctx.setLineDash([25,25]);
+  ctx.lineDashOffset = -roadOffset;
+  
+  ctx.beginPath();
+  ctx.moveTo(150,0);
+  ctx.lineTo(150,640);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(230,0);
+  ctx.lineTo(230,640);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+
+  roadOffset+=speed;
+}
+
+function update(){
+
+  if(gameOver) return;
+
+  ctx.clearRect(0,0,360,640);
+
+  drawRoad();
+
+  // spawn logic
+  if(Math.random()<0.02+level*0.002) spawnEnemy();
+  if(Math.random()<0.01) spawnCoin();
+
+  // enemies
+  enemies.forEach((e,i)=>{
+    e.y+=speed;
+
+    if(e.y>640){
+      enemies.splice(i,1);
+      score+=10;
+    }
+
+    if(
+      e.lane===player.lane &&
+      e.y+90>player.y &&
+      e.y<player.y+90
+    ){
+      gameOver=true;
+      alert("💥 GAME OVER\nScore: "+score);
+    }
+
+    ctx.drawImage(enemyImg,lanes[e.lane]-25,e.y,50,90);
+  });
+
+  // coins
+  coins.forEach((c,i)=>{
+    c.y+=speed;
+
+    if(
+      c.lane===player.lane &&
+      c.y+50>player.y &&
+      c.y<player.y+90
+    ){
+      score+=20;
+      coins.splice(i,1);
+    }
+
+    ctx.drawImage(coinImg,lanes[c.lane]-20,c.y,40,40);
+  });
+
+  ctx.drawImage(playerImg,lanes[player.lane]-25,player.y,50,90);
+
+  level=Math.floor(score/100)+1;
+  speed=5+level*0.5;
+
+  document.getElementById("info").innerText=
+  "Score: "+score+
+  " | Level: "+level+
+  " | Speed: "+speed.toFixed(1);
+
+  requestAnimationFrame(update);
+}
+
+function moveLeft(){
+  if(player.lane>0) player.lane--;
+}
+
+function moveRight(){
+  if(player.lane<2) player.lane++;
+}
+
+function restart(){
+  enemies=[];
+  coins=[];
+  score=0;
+  level=1;
+  speed=5;
+  gameOver=false;
+  update();
+}
+
+update();
+
+</script>
+
+</body>
+</html>
